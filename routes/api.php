@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Route;
  */
 Route::get('/health', function () {
     return response()->json([
-        'status' => 'ok',
+        'estado' => 'ok',
         'instancia' => config('app.instancia'),
         'host' => gethostname(),
         'php' => PHP_VERSION,
