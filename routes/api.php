@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/health', function () {
     return response()->json([
         // "status" es parte del contrato: los clientes y las pruebas lo leen.
-        'estado' => 'ok',
+        'status' => 'ok',
         'instancia' => config('app.instancia'),
         'host' => gethostname(),
         'php' => PHP_VERSION,
