@@ -1,0 +1,59 @@
+# Pipeline de integración continua de la API Laravel (práctica 4.2).
+# Se ejecuta en cada push a cualquier rama y en cada pull request.
+name: CI Laravel
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verificar:
+    name: Instalar, validar y probar
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v5
+
+      - name: Preparar PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - name: Validar composer.json
+        run: composer validate --strict
+
+      - name: Instalar dependencias de Composer
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      # php -l revisa la sintaxis de cada archivo sin ejecutarlo.
+      - name: Validación sintáctica
+        run: find app bootstrap config database routes tests -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      # El .env se crea en la máquina del pipeline a partir de la plantilla:
+      # el repositorio no tiene .env, claves ni credenciales.
+      - name: Preparar el entorno
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Ejecutar las pruebas
+        shell: bash
+        run: php artisan test 2>&1 | tee resultado-pruebas.txt
+
+      # Deja el resultado en el resumen de la ejecución y, si algo falló,
+      # marca con un error visible el nombre de la prueba.
+      - name: Publicar el resultado
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo '### Resultado de php artisan test'
+            echo '```'
+            sed 's/\x1b\[[0-9;]*m//g' resultado-pruebas.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -E '^\s*FAILED' resultado-pruebas.txt | sed 's/\x1b\[[0-9;]*m//g' | while read -r linea; do
+            echo "::error title=Prueba fallida::$linea"
+          done
